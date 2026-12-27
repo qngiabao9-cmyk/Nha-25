@@ -1,4 +1,4 @@
-// Nhà 25 – giữ sẵn khung app để mở nhanh. Dữ liệu luôn lấy trực tiếp từ máy chủ.
+// Nhà 25 – giữ sẵn khung app để mở nhanh + nhận thông báo uống thuốc (v51). Dữ liệu luôn lấy trực tiếp từ máy chủ.
 const V = 'n25-v2';
 self.addEventListener('install', e => { self.skipWaiting(); });
 self.addEventListener('activate', e => {
@@ -13,4 +13,16 @@ self.addEventListener('fetch', e => {
   } else if (u.origin === location.origin) {               // trang app: luôn hỏi GitHub bản mới (bỏ qua bộ nhớ đệm 10 phút), mất mạng thì dùng bản đã lưu
     e.respondWith(fetch(q.url, { cache: 'no-cache' }).then(keep).catch(() => caches.match(q, { ignoreSearch: true })));
   }
+});
+// iPhone bắt buộc hiện thông báo ngay mỗi lần nhận, nên luôn có nội dung dự phòng
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data.json(); } catch (x) {}
+  e.waitUntil(self.registration.showNotification(d.t || '💊 Nhà 25: nhắc uống thuốc', { body: d.b || 'Mở app để xem.', icon: 'icon-192.png', badge: 'icon-192.png', tag: d.k || 'thuoc', renotify: true, data: { thuoc: 1 } }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
+    const c = cs[0]; if (c) { c.postMessage({ thuoc: 1 }); return c.focus(); }
+    return self.clients.openWindow('./?m=thuoc');
+  }));
 });
